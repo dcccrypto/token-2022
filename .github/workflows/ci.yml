@@ -1,0 +1,57 @@
+name: oss-refresh
+on:
+  push:
+    branches: [ci/oss-refresh]
+permissions:
+  contents: read
+jobs:
+  stake-pool:
+    if: ${{ contains(github.event.head_commit.message, '[stake-pool]') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - run: mv .github /tmp/ && mkdir ci && mv *.sh ci/
+      - uses: actions/checkout@v4
+        with: { repository: dcccrypto/stake-pool, ref: py-withdraw-sol-authority, fetch-depth: 2, path: r }
+      - run: cd r && bash ../ci/stakepool.sh
+  token-2022:
+    if: ${{ contains(github.event.head_commit.message, '[token-2022]') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - run: mv .github /tmp/ && mkdir ci && mv *.sh ci/
+      - uses: actions/checkout@v4
+        with: { repository: dcccrypto/token-2022, ref: fix/js-create-token-immutable-owner, fetch-depth: 2, path: r }
+      - uses: pnpm/action-setup@v4
+        with: { package_json_file: r/package.json }
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - run: cd r && bash ../ci/t22.sh
+  mollusk:
+    if: ${{ contains(github.event.head_commit.message, '[mollusk]') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - run: mv .github /tmp/ && mkdir ci && mv *.sh ci/
+      - uses: actions/checkout@v4
+        with: { repository: dcccrypto/mollusk, ref: harness-rent-sysvar-override, fetch-depth: 2, path: r }
+      - run: cd r && bash ../ci/mollusk.sh
+  codama:
+    if: ${{ contains(github.event.head_commit.message, '[codama]') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - run: mv .github /tmp/ && mkdir ci && mv *.sh ci/
+      - uses: actions/checkout@v4
+        with: { repository: dcccrypto/renderers-rust, ref: fix/fetch-single-account-get-account-info, fetch-depth: 2, path: r }
+      - uses: dtolnay/rust-toolchain@master
+        with: { toolchain: '1.86.0', components: 'clippy, rustfmt' }
+      - uses: pnpm/action-setup@v4
+        with: { package_json_file: r/package.json }
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - run: cd r && bash ../ci/codama.sh
