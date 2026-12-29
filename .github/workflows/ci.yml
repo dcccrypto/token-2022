@@ -55,3 +55,43 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 24 }
       - run: cd r && bash ../ci/codama.sh
+  kit-crash:
+    if: ${{ contains(github.event.head_commit.message, '[kit-crash]') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - run: mv .github /tmp/ && mkdir ci && mv *.sh ci/
+      - uses: actions/checkout@v4
+        with: { repository: dcccrypto/kit, ref: fix/subscribe-send-failure-unhandled-rejection, path: r }
+      - uses: pnpm/action-setup@v4
+        with: { package_json_file: r/package.json }
+      - uses: actions/setup-node@v4
+        with: { node-version: 'lts/*' }
+      - run: cd r && pnpm install && bash ../ci/kit.sh
+  kit-numbers:
+    if: ${{ contains(github.event.head_commit.message, '[kit-numbers]') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - run: mv .github /tmp/ && mkdir ci && mv *.sh ci/
+      - uses: actions/checkout@v4
+        with: { repository: dcccrypto/kit, ref: fix/transaction-error-number-fields, path: r }
+      - uses: pnpm/action-setup@v4
+        with: { package_json_file: r/package.json }
+      - uses: actions/setup-node@v4
+        with: { node-version: 'lts/*' }
+      - run: cd r && pnpm install && bash ../ci/kit.sh
+  llvm-format:
+    if: ${{ contains(github.event.head_commit.message, '[llvm-format]') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with: { repository: dcccrypto/llvm-project, ref: fix-f32-libcall-ext, fetch-depth: 2, sparse-checkout: llvm/lib/Target/SBF, path: r }
+      - run: |
+          cd r && git rev-parse HEAD
+          pipx install clang-format==21.1.8 >/dev/null
+          git clang-format --diff HEAD~1 HEAD > /tmp/fmt.txt; rc=$?; cat /tmp/fmt.txt
+          grep -qE 'did not modify|no modified files' /tmp/fmt.txt && echo "RESULT ok clang-format" || { echo "RESULT BAD clang-format rc=$rc"; exit 1; }
