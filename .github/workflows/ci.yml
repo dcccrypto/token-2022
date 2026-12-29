@@ -115,3 +115,23 @@ jobs:
           V=$(sed -n '/metadata.cli/,/^$/s/^solana = "\(.*\)"/\1/p' r/Cargo.toml)
           sh -c "$(curl -sSfL https://release.anza.xyz/v$V/install)" >/dev/null
           export PATH="$HOME/.local/share/solana/install/active_release/bin:$PATH"; cd r && bash ../ci/pool.sh
+  ata:
+    if: ${{ contains(github.event.head_commit.message, '[ata]') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - run: mv .github /tmp/ && mkdir ci && mv *.sh *.py ci/
+      - uses: actions/checkout@v4
+        with: { repository: dcccrypto/associated-token-account, ref: fix/p-ata-drop-nested-mint-borrow, fetch-depth: 2, path: r }
+      - run: cd r && bash ../ci/ata.sh
+  agave:
+    if: ${{ contains(github.event.head_commit.message, '[agave]') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - run: mv .github /tmp/ && mkdir ci && mv *.sh *.py ci/
+      - uses: actions/checkout@v4
+        with: { repository: dcccrypto/agave, ref: fix-configure-account-with-registry, fetch-depth: 2, path: r }
+      - run: cd r && bash ../ci/agave.sh
