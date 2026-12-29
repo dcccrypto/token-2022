@@ -1,7 +1,7 @@
 . "$GITHUB_WORKSPACE/ci/lib.sh"; head_info
 echo "RESULT upstream main $(git ls-remote https://github.com/solana-program/associated-token-account refs/heads/main | cut -f1)"
 agave 4.3.2
-export RUST_TOOLCHAIN_NIGHTLY=$(sed -n '/metadata.toolchains/,/^$/s/^nightly = "\(.*\)"/\1/p' Cargo.toml); echo "RESULT nightly $RUST_TOOLCHAIN_NIGHTLY"; rustup toolchain install $RUST_TOOLCHAIN_NIGHTLY --profile minimal -c rustfmt,clippy > /tmp/tc.log 2>&1 || tail -20 /tmp/tc.log
+export RUST_TOOLCHAIN_NIGHTLY=$(sed -n 's/^RUST_TOOLCHAIN_NIGHTLY = //p' Makefile); echo "RESULT nightly $RUST_TOOLCHAIN_NIGHTLY"; rustup toolchain install $RUST_TOOLCHAIN_NIGHTLY --profile minimal -c rustfmt,clippy > /tmp/tc.log 2>&1 || tail -20 /tmp/tc.log
 build() { make build-sbf-pinocchio-program && make build-sbf-program; }
 F=pinocchio/program/src/recover.rs
 git show HEAD~1:$F > $F; want ata-build-main pass build
