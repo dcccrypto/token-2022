@@ -92,9 +92,12 @@ jobs:
         with: { repository: dcccrypto/llvm-project, ref: fix-f32-libcall-ext, fetch-depth: 2, sparse-checkout: llvm/lib/Target/SBF, path: r }
       - run: |
           cd r && git rev-parse HEAD
-          pipx install clang-format==21.1.8 >/dev/null
-          git clang-format --diff HEAD~1 HEAD > /tmp/fmt.txt; rc=$?; cat /tmp/fmt.txt
-          grep -qE 'did not modify|no modified files' /tmp/fmt.txt && echo "RESULT ok clang-format" || { echo "RESULT BAD clang-format rc=$rc"; exit 1; }
+          pipx install clang-format==21.1.8 >/dev/null; CF="$(pipx environment --value PIPX_BIN_DIR)/clang-format"; "$CF" --version
+          if git clang-format --binary "$CF" --diff HEAD~1 HEAD; then echo "RESULT ok clang-format clean"; else echo "RESULT BAD clang-format wants changes"; exit 1; fi
+          # control: a badly formatted line must be reported
+          sed -i '0,/shouldExtendTypeInLibCall/s/.*shouldExtendTypeInLibCall.*/&   int     x  ;/' llvm/lib/Target/SBF/SBFISelLowering.cpp
+          git -c user.name=ci -c user.email=ci@localhost commit -qam control
+          if git clang-format --binary "$CF" --diff HEAD~1 HEAD >/dev/null; then echo "RESULT BAD control not reported"; exit 1; else echo "RESULT ok control reported"; fi
   single-pool:
     if: ${{ contains(github.event.head_commit.message, '[single-pool]') }}
     runs-on: ubuntu-latest
