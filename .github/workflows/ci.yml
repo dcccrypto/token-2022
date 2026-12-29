@@ -95,3 +95,20 @@ jobs:
           pipx install clang-format==21.1.8 >/dev/null
           git clang-format --diff HEAD~1 HEAD > /tmp/fmt.txt; rc=$?; cat /tmp/fmt.txt
           grep -qE 'did not modify|no modified files' /tmp/fmt.txt && echo "RESULT ok clang-format" || { echo "RESULT BAD clang-format rc=$rc"; exit 1; }
+  single-pool:
+    if: ${{ contains(github.event.head_commit.message, '[single-pool]') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - run: mv .github /tmp/ && mkdir ci && mv *.sh ci/
+      - uses: actions/checkout@v4
+        with: { repository: dcccrypto/single-pool, ref: js-legacy-undefined-params, fetch-depth: 40, path: r }
+      - uses: pnpm/action-setup@v4
+        with: { package_json_file: r/package.json }
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - run: |
+          V=$(sed -n '/metadata.cli/,/^$/s/^solana = "\(.*\)"/\1/p' r/Cargo.toml)
+          sh -c "$(curl -sSfL https://release.anza.xyz/v$V/install)" >/dev/null
+          export PATH="$HOME/.local/share/solana/install/active_release/bin:$PATH"; cd r && bash ../ci/pool.sh
